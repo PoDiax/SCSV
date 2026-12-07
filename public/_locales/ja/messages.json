@@ -139,5 +139,35 @@
   },
   "content_in_collections": {
     "message": "以下のコレクションに含まれています："
+  },
+  "popup_hide_collected_label": {
+    "message": "コレクション済みのアイテムを検索で暗く表示"
+  },
+  "popup_hide_collected_desc": {
+    "message": "すでにコレクションに含まれているワークショップの検索結果を暗く表示します（ホバーで元に戻ります）"
+  },
+  "popup_size_position_label": {
+    "message": "Size badge position"
+  },
+  "popup_size_position_desc": {
+    "message": "Where item sizes appear on collection items"
+  },
+  "popup_size_position_left": {
+    "message": "Left"
+  },
+  "popup_size_position_right": {
+    "message": "Right"
+  },
+  "popup_size_position_inside": {
+    "message": "Inside"
+  },
+  "popup_sync_sizes_progress": {
+    "message": "アイテムのサイズを同期中:"
+  },
+  "popup_largest_checked": {
+    "message": "確認済み"
+  },
+  "popup_largest_owned": {
+    "message": "所持"
   }
 }

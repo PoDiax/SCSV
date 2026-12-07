@@ -1,6 +1,6 @@
-import packageJson from "./package.json" with { type: 'json' }
+import packageJson from "./package.json"
 
-const { version, name, description } = packageJson
+const { version } = packageJson
 
 export default {
   manifest_version: 3,
@@ -16,13 +16,12 @@ export default {
     128: "icon.png",
   },
   background: {
-    scripts: ["src/background/background.ts"],
+    scripts: ["src/background/index.ts"],
     type: "module",
   },
-  permissions: ["storage", "alarms"],
+  permissions: ["activeTab", "storage", "alarms"],
   host_permissions: [
-    "https://steamcommunity.com/sharedfiles/filedetails/*",
-    "https://steamcommunity.com/workshop/filedetails/*",
+    "https://steamcommunity.com/*",
     "https://api.steampowered.com/*",
   ],
   content_scripts: [
@@ -30,21 +29,12 @@ export default {
       matches: [
         "https://steamcommunity.com/sharedfiles/filedetails/*",
         "https://steamcommunity.com/workshop/filedetails/*",
+        "https://steamcommunity.com/workshop/browse*",
+        "https://steamcommunity.com/app/*/workshop*",
+        "https://steamcommunity.com/id/*/myworkshopfiles*",
+        "https://steamcommunity.com/profiles/*/myworkshopfiles*",
       ],
       js: ["src/content-script/index.ts"],
-    },
-    {
-      js: ["src/content-script/WorkshopHighlighter.ts"],
-      matches: [
-        "https://steamcommunity.com/workshop/browse/*",
-        "https://steamcommunity.com/workshop/browse*",
-        "https://steamcommunity.com/app/*/workshop/*",
-        "https://steamcommunity.com/app/*/workshop*",
-        "https://steamcommunity.com/id/*/myworkshopfiles/*",
-        "https://steamcommunity.com/id/*/myworkshopfiles*",
-        "https://steamcommunity.com/profiles/*/myworkshopfiles/*",
-        "https://steamcommunity.com/profiles/*/myworkshopfiles*"
-      ],
     },
   ],
   action: {
@@ -54,15 +44,15 @@ export default {
       48: "icon_48.png",
       128: "icon.png",
     },
-    default_title: "Steam Collection Size Viewer",
+    default_title: "__MSG_extensionName__",
   },
   browser_specific_settings: {
     gecko: {
       id: "podiax@pdx.ovh",
       strict_min_version: "140.0",
       data_collection_permissions: {
-        required: ["none"]
-      }
+        required: ["none"],
+      },
     },
   },
 }

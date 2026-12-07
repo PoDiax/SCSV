@@ -139,5 +139,35 @@
   },
   "content_in_collections": {
     "message": "Nelle collezioni:"
+  },
+  "popup_hide_collected_label": {
+    "message": "Attenua oggetti già nelle raccolte"
+  },
+  "popup_hide_collected_desc": {
+    "message": "Attenua i risultati di ricerca del Workshop già presenti nelle tue raccolte (ripristina al passaggio)"
+  },
+  "popup_size_position_label": {
+    "message": "Size badge position"
+  },
+  "popup_size_position_desc": {
+    "message": "Where item sizes appear on collection items"
+  },
+  "popup_size_position_left": {
+    "message": "Left"
+  },
+  "popup_size_position_right": {
+    "message": "Right"
+  },
+  "popup_size_position_inside": {
+    "message": "Inside"
+  },
+  "popup_sync_sizes_progress": {
+    "message": "Sincronizzazione dimensioni oggetti:"
+  },
+  "popup_largest_checked": {
+    "message": "Controllati"
+  },
+  "popup_largest_owned": {
+    "message": "Posseduti"
   }
 }

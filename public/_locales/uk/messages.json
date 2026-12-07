@@ -139,5 +139,35 @@
   },
   "content_in_collections": {
     "message": "В колекціях:"
+  },
+  "popup_hide_collected_label": {
+    "message": "Затемнювати додані до колекцій у пошуку"
+  },
+  "popup_hide_collected_desc": {
+    "message": "Затемнювати результати пошуку в Майстерні, які вже є у ваших колекціях (відновлення при наведенні)"
+  },
+  "popup_size_position_label": {
+    "message": "Size badge position"
+  },
+  "popup_size_position_desc": {
+    "message": "Where item sizes appear on collection items"
+  },
+  "popup_size_position_left": {
+    "message": "Left"
+  },
+  "popup_size_position_right": {
+    "message": "Right"
+  },
+  "popup_size_position_inside": {
+    "message": "Inside"
+  },
+  "popup_sync_sizes_progress": {
+    "message": "Синхронізація розмірів елементів:"
+  },
+  "popup_largest_checked": {
+    "message": "Перевірено"
+  },
+  "popup_largest_owned": {
+    "message": "У власності"
   }
 }

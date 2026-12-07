@@ -139,5 +139,35 @@
   },
   "content_in_collections": {
     "message": "В колекции:"
+  },
+  "popup_hide_collected_label": {
+    "message": "Затъмняване на събраните елементи при търсене"
+  },
+  "popup_hide_collected_desc": {
+    "message": "Затъмняване на резултатите от търсенето в работилницата, които вече са във вашите колекции (без затъмняване при посочване)"
+  },
+  "popup_size_position_label": {
+    "message": "Size badge position"
+  },
+  "popup_size_position_desc": {
+    "message": "Where item sizes appear on collection items"
+  },
+  "popup_size_position_left": {
+    "message": "Left"
+  },
+  "popup_size_position_right": {
+    "message": "Right"
+  },
+  "popup_size_position_inside": {
+    "message": "Inside"
+  },
+  "popup_sync_sizes_progress": {
+    "message": "Синхронизиране на размерите на елементите:"
+  },
+  "popup_largest_checked": {
+    "message": "Проверено"
+  },
+  "popup_largest_owned": {
+    "message": "Притежавани"
   }
 }

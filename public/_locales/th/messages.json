@@ -139,5 +139,35 @@
   },
   "content_in_collections": {
     "message": "ในคอลเลกชัน:"
+  },
+  "popup_hide_collected_label": {
+    "message": "หรี่แสงรายการที่อยู่ในคอลเลกชันในการค้นหา"
+  },
+  "popup_hide_collected_desc": {
+    "message": "หรี่แสงผลการค้นหาในเวิร์กชอปที่อยู่ในคอลเลกชันของคุณแล้ว (สว่างขึ้นเมื่อชี้เมาส์)"
+  },
+  "popup_size_position_label": {
+    "message": "Size badge position"
+  },
+  "popup_size_position_desc": {
+    "message": "Where item sizes appear on collection items"
+  },
+  "popup_size_position_left": {
+    "message": "Left"
+  },
+  "popup_size_position_right": {
+    "message": "Right"
+  },
+  "popup_size_position_inside": {
+    "message": "Inside"
+  },
+  "popup_sync_sizes_progress": {
+    "message": "กำลังซิงค์ขนาดไอเทม:"
+  },
+  "popup_largest_checked": {
+    "message": "ตรวจสอบแล้ว"
+  },
+  "popup_largest_owned": {
+    "message": "เป็นเจ้าของแล้ว"
   }
 }

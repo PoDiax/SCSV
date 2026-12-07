@@ -139,5 +139,35 @@
   },
   "content_in_collections": {
     "message": "컬렉션 포함됨:"
+  },
+  "popup_hide_collected_label": {
+    "message": "검색에서 컬렉션에 있는 항목 흐리게 표시"
+  },
+  "popup_hide_collected_desc": {
+    "message": "이미 내 컬렉션에 포함된 창작마당 검색 결과 흐리게 표시 (마우스를 올리면 원래대로)"
+  },
+  "popup_size_position_label": {
+    "message": "Size badge position"
+  },
+  "popup_size_position_desc": {
+    "message": "Where item sizes appear on collection items"
+  },
+  "popup_size_position_left": {
+    "message": "Left"
+  },
+  "popup_size_position_right": {
+    "message": "Right"
+  },
+  "popup_size_position_inside": {
+    "message": "Inside"
+  },
+  "popup_sync_sizes_progress": {
+    "message": "항목 크기 동기화 중:"
+  },
+  "popup_largest_checked": {
+    "message": "확인됨"
+  },
+  "popup_largest_owned": {
+    "message": "보유 중"
   }
 }

@@ -139,5 +139,35 @@
   },
   "content_in_collections": {
     "message": "I Kollektioner:"
+  },
+  "popup_hide_collected_label": {
+    "message": "Nedton elementer fra samlinger i søgning"
+  },
+  "popup_hide_collected_desc": {
+    "message": "Nedton søgeresultater i værkstedet, som allerede findes i dine samlinger (gendan ved hover)"
+  },
+  "popup_size_position_label": {
+    "message": "Size badge position"
+  },
+  "popup_size_position_desc": {
+    "message": "Where item sizes appear on collection items"
+  },
+  "popup_size_position_left": {
+    "message": "Left"
+  },
+  "popup_size_position_right": {
+    "message": "Right"
+  },
+  "popup_size_position_inside": {
+    "message": "Inside"
+  },
+  "popup_sync_sizes_progress": {
+    "message": "Synkroniserer elementstørrelser:"
+  },
+  "popup_largest_checked": {
+    "message": "Kontrolleret"
+  },
+  "popup_largest_owned": {
+    "message": "Ejet"
   }
 }

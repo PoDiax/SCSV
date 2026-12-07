@@ -139,5 +139,35 @@
   },
   "content_in_collections": {
     "message": "I Kollektioner:"
+  },
+  "popup_hide_collected_label": {
+    "message": "Tona ner objekt i samlingar vid sökning"
+  },
+  "popup_hide_collected_desc": {
+    "message": "Tona ner sökresultat i Workshop som redan finns i dina samlingar (återställ vid hovring)"
+  },
+  "popup_size_position_label": {
+    "message": "Size badge position"
+  },
+  "popup_size_position_desc": {
+    "message": "Where item sizes appear on collection items"
+  },
+  "popup_size_position_left": {
+    "message": "Left"
+  },
+  "popup_size_position_right": {
+    "message": "Right"
+  },
+  "popup_size_position_inside": {
+    "message": "Inside"
+  },
+  "popup_sync_sizes_progress": {
+    "message": "Synkroniserar objektstorlekar:"
+  },
+  "popup_largest_checked": {
+    "message": "Kontrollerade"
+  },
+  "popup_largest_owned": {
+    "message": "Ägda"
   }
 }

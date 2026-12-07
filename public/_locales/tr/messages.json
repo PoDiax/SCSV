@@ -139,5 +139,35 @@
   },
   "content_in_collections": {
     "message": "Koleksiyonlarda:"
+  },
+  "popup_hide_collected_label": {
+    "message": "Aramada koleksiyondaki öğeleri soluklaştır"
+  },
+  "popup_hide_collected_desc": {
+    "message": "Zaten koleksiyonlarınızda bulunan Atölye arama sonuçlarını soluklaştır (üzerine gelince normale döner)"
+  },
+  "popup_size_position_label": {
+    "message": "Size badge position"
+  },
+  "popup_size_position_desc": {
+    "message": "Where item sizes appear on collection items"
+  },
+  "popup_size_position_left": {
+    "message": "Left"
+  },
+  "popup_size_position_right": {
+    "message": "Right"
+  },
+  "popup_size_position_inside": {
+    "message": "Inside"
+  },
+  "popup_sync_sizes_progress": {
+    "message": "Öğe boyutları senkronize ediliyor:"
+  },
+  "popup_largest_checked": {
+    "message": "Kontrol edildi"
+  },
+  "popup_largest_owned": {
+    "message": "Sahip olunan"
   }
 }

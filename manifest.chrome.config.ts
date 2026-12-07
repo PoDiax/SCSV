@@ -1,7 +1,7 @@
 import type { ManifestV3Export } from "@crxjs/vite-plugin"
-import packageJson from "./package.json" with { type: 'json' }
+import packageJson from "./package.json"
 
-const { version, name, description } = packageJson
+const { version } = packageJson
 
 export default {
   name: "__MSG_extensionName__",
@@ -21,13 +21,12 @@ export default {
     default_popup: "src/ui/popup/index.html",
   },
   background: {
-    service_worker: "src/background/background.ts",
+    service_worker: "src/background/index.ts",
     type: "module",
   },
   permissions: ["storage", "alarms"],
   host_permissions: [
-    "https://steamcommunity.com/sharedfiles/filedetails/*",
-    "https://steamcommunity.com/workshop/filedetails/*",
+    "https://steamcommunity.com/*",
     "https://api.steampowered.com/*",
   ],
   content_security_policy: {
@@ -39,20 +38,11 @@ export default {
       matches: [
         "https://steamcommunity.com/sharedfiles/filedetails/*",
         "https://steamcommunity.com/workshop/filedetails/*",
+        "https://steamcommunity.com/workshop/browse*",
+        "https://steamcommunity.com/app/*/workshop*",
+        "https://steamcommunity.com/id/*/myworkshopfiles*",
+        "https://steamcommunity.com/profiles/*/myworkshopfiles*",
       ],
     },
-    {
-      js: ["src/content-script/WorkshopHighlighter.ts"],
-      matches: [
-        "https://steamcommunity.com/workshop/browse/*",
-        "https://steamcommunity.com/workshop/browse*",
-        "https://steamcommunity.com/app/*/workshop/*",
-        "https://steamcommunity.com/app/*/workshop*",
-        "https://steamcommunity.com/id/*/myworkshopfiles/*",
-        "https://steamcommunity.com/id/*/myworkshopfiles*",
-        "https://steamcommunity.com/profiles/*/myworkshopfiles/*",
-        "https://steamcommunity.com/profiles/*/myworkshopfiles*"
-      ],
-    }
   ],
 } as ManifestV3Export

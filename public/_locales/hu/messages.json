@@ -139,5 +139,35 @@
   },
   "content_in_collections": {
     "message": "Gyűjteményekben:"
+  },
+  "popup_hide_collected_label": {
+    "message": "Gyűjteményben lévő elemek halványítása a keresésben"
+  },
+  "popup_hide_collected_desc": {
+    "message": "A gyűjteményeidben már szereplő Workshop-keresési találatok halványítása (rámutatáskor visszaáll)"
+  },
+  "popup_size_position_label": {
+    "message": "Size badge position"
+  },
+  "popup_size_position_desc": {
+    "message": "Where item sizes appear on collection items"
+  },
+  "popup_size_position_left": {
+    "message": "Left"
+  },
+  "popup_size_position_right": {
+    "message": "Right"
+  },
+  "popup_size_position_inside": {
+    "message": "Inside"
+  },
+  "popup_sync_sizes_progress": {
+    "message": "Elemek méretének szinkronizálása:"
+  },
+  "popup_largest_checked": {
+    "message": "Ellenőrizve"
+  },
+  "popup_largest_owned": {
+    "message": "Meglévő"
   }
 }

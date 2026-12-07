@@ -139,5 +139,35 @@
   },
   "content_in_collections": {
     "message": "Trong Bộ Sưu Tập:"
+  },
+  "popup_hide_collected_label": {
+    "message": "Làm mờ mục đã có trong bộ sưu tập khi tìm kiếm"
+  },
+  "popup_hide_collected_desc": {
+    "message": "Làm mờ kết quả tìm kiếm Workshop đã có trong bộ sưu tập của bạn (hiện rõ khi di chuột)"
+  },
+  "popup_size_position_label": {
+    "message": "Size badge position"
+  },
+  "popup_size_position_desc": {
+    "message": "Where item sizes appear on collection items"
+  },
+  "popup_size_position_left": {
+    "message": "Left"
+  },
+  "popup_size_position_right": {
+    "message": "Right"
+  },
+  "popup_size_position_inside": {
+    "message": "Inside"
+  },
+  "popup_sync_sizes_progress": {
+    "message": "Đang đồng bộ kích thước mục:"
+  },
+  "popup_largest_checked": {
+    "message": "Đã kiểm tra"
+  },
+  "popup_largest_owned": {
+    "message": "Đã sở hữu"
   }
 }
