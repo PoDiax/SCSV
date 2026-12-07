@@ -1,5 +1,6 @@
 import browser from 'webextension-polyfill'
 import type {
+  CollectionCalcEntry,
   CollectionIndexEntry,
   CollectionItemEntry,
   ExtensionStorage,
@@ -15,10 +16,14 @@ import type {
 const SIZE_CACHE_KEY = 'scsv_size_cache_v1'
 const SIZE_CACHE_MAX_ENTRIES = 20000
 const SIZE_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 90 // 90 days
+const COLLECTION_CALC_TTL_MS = 48 * 60 * 60 * 1000 // 48 hours
 
 export const STORAGE_KEYS = {
   HIDE_COLLECTED_IN_SEARCH: 'scsv_hide_collected_in_search',
+  AUTO_CALCULATE: 'scsv_auto_calculate',
+  ANIMATION_DELAYS: 'scsv_animation_delays',
   SIZE_BADGE_POSITION: 'scsv_size_badge_position',
+  COLLECTION_CALC: 'scsv_collection_calc_v1',
 } as const
 
 const LAST_COLLECTION_KEY = 'scsv_last_collection'
@@ -28,6 +33,7 @@ export class StorageManager {
   static readonly SIZE_CACHE_KEY = SIZE_CACHE_KEY
   static readonly SIZE_CACHE_MAX_ENTRIES = SIZE_CACHE_MAX_ENTRIES
   static readonly SIZE_CACHE_TTL_MS = SIZE_CACHE_TTL_MS
+  static readonly COLLECTION_CALC_TTL_MS = COLLECTION_CALC_TTL_MS
 
   static collectionIndexKey(steamId: string): `scsv_collections_cache_${string}` {
     return `scsv_collections_cache_${steamId}`
@@ -174,6 +180,36 @@ export class StorageManager {
     },
   }
 
+  static readonly collectionCalc = {
+    async get(collectionId: string, now = Date.now()): Promise<CollectionCalcEntry | null> {
+      const raw = await StorageManager.get(STORAGE_KEYS.COLLECTION_CALC)
+      if (!raw || typeof raw !== 'object') return null
+
+      const entry = raw[collectionId]
+      if (!entry || typeof entry !== 'object' || typeof entry.updatedAt !== 'number') {
+        return null
+      }
+
+      if (now - entry.updatedAt > COLLECTION_CALC_TTL_MS) {
+        return null
+      }
+
+      return entry
+    },
+
+    async set(collectionId: string, entry: CollectionCalcEntry): Promise<void> {
+      const raw = await StorageManager.get(STORAGE_KEYS.COLLECTION_CALC)
+      const all: Record<string, CollectionCalcEntry> =
+        raw && typeof raw === 'object' ? { ...raw } : {}
+      all[collectionId] = entry
+      await StorageManager.set(STORAGE_KEYS.COLLECTION_CALC, all)
+    },
+
+    async clear(): Promise<void> {
+      await StorageManager.remove(STORAGE_KEYS.COLLECTION_CALC)
+    },
+  }
+
   static readonly collectionIndex = {
     async save(steamId: string, collections: SteamCollectionInfo[]): Promise<void> {
       const index: CollectionIndexEntry[] = collections.map(collection => ({
@@ -273,6 +309,24 @@ export class StorageManager {
 
   static async setHideCollectedInSearch(enabled: boolean): Promise<void> {
     await this.set(STORAGE_KEYS.HIDE_COLLECTED_IN_SEARCH, enabled)
+  }
+
+  static async getAutoCalculate(): Promise<boolean> {
+    const val = await this.get(STORAGE_KEYS.AUTO_CALCULATE)
+    return val !== false
+  }
+
+  static async setAutoCalculate(enabled: boolean): Promise<void> {
+    await this.set(STORAGE_KEYS.AUTO_CALCULATE, enabled)
+  }
+
+  static async getAnimationDelays(): Promise<boolean> {
+    const val = await this.get(STORAGE_KEYS.ANIMATION_DELAYS)
+    return val !== false
+  }
+
+  static async setAnimationDelays(enabled: boolean): Promise<void> {
+    await this.set(STORAGE_KEYS.ANIMATION_DELAYS, enabled)
   }
 
   static async getSizeBadgePosition(): Promise<SizeBadgePosition> {

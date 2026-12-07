@@ -1,59 +1,38 @@
 <template>
   <div class="popup-container bg-steam-dark text-steam-green min-w-[200px] max-w-[400px] w-full">
-    <div class="flex flex-col items-center justify-center p-4 space-y-4">
-      <div class="flex items-center space-x-3 animate-fade-in">
-        <img
-          src="/icon.png"
-          alt="Steam Collection Size Viewer"
-          class="w-12 h-12 rounded-lg hover:scale-110 transition-transform duration-300"
-        >
-        <div class="text-center">
-          <h1 class="text-lg font-bold text-steam-light-green">
-            {{ getMessage('popup_title', undefined, 'Steam Collection') }}
+    <div class="flex flex-col items-center justify-center p-4 space-y-3">
+      <header class="scsv-header w-full animate-fade-in">
+        <div class="scsv-header-brand">
+          <img
+            src="/icon.png"
+            alt="Steam Collection Size Viewer"
+            class="scsv-header-logo"
+          >
+          <h1 class="scsv-header-title">
+            {{ getMessage('extensionName', undefined, 'Steam Collection Size Viewer') }}
           </h1>
-          <p class="text-sm text-steam-blue">
-            {{ getMessage('popup_subtitle', undefined, 'Size Viewer') }}
-          </p>
         </div>
-      </div>
-
-      <div class="animate-slide-in">
         <a
           href="https://steamcommunity.com/workshop/"
           target="_blank"
           rel="noopener noreferrer"
-          class="text-steam-light-green hover:text-steam-green transition-colors duration-300 text-lg font-semibold hover:underline"
+          class="scsv-workshop-pill"
+          :title="getMessage('popup_workshop_link', undefined, 'Workshop')"
         >
           {{ getMessage('popup_workshop_link', undefined, 'Workshop') }}
         </a>
-      </div>
-
-      <div class="toggle-container animate-slide-in flex items-center space-x-3 p-2 rounded-lg bg-steam-dark bg-opacity-50">
-        <span class="text-sm text-steam-blue">MB</span>
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input
-            type="checkbox"
-            v-model="useGB"
-            @change="onUnitToggle"
-            class="sr-only"
-          >
-          <div
-            class="toggle-background w-14 h-7 bg-gray-600 rounded-full p-1 transition-all duration-300"
-            :class="{ 'bg-steam-green': useGB }"
-          >
-            <div
-              class="toggle-dot w-5 h-5 bg-white rounded-full shadow-md transform transition-transform duration-300"
-              :class="{ 'translate-x-7': useGB }"
-            ></div>
-          </div>
-        </label>
-        <span class="text-sm text-steam-blue">GB</span>
-      </div>
+      </header>
 
       <SettingsPanel
         :hide-collected-in-search="hideCollectedInSearch"
+        :auto-calculate="autoCalculate"
+        :animation-delays="animationDelays"
+        :use-g-b="useGB"
         :size-badge-position="sizeBadgePosition"
         @toggle="onHideCollectedToggle"
+        @toggle-auto-calculate="onAutoCalculateToggle"
+        @toggle-animation-delays="onAnimationDelaysToggle"
+        @change-unit="onUnitChange"
         @change-size-position="onSizePositionChange"
       />
 
@@ -142,6 +121,8 @@ const version = browser.runtime?.getManifest?.()?.version || pkgVersion
 
 const useGB = ref(false)
 const hideCollectedInSearch = ref(false)
+const autoCalculate = ref(true)
+const animationDelays = ref(true)
 const sizeBadgePosition = ref<SizeBadgePosition>('left')
 const isClearing = ref(false)
 const isSyncing = ref(false)
@@ -212,13 +193,23 @@ const applySyncState = (state: BackgroundSyncState | undefined) => {
 
 const loadSettings = async () => {
   try {
-    const [storedUseGB, storedHideCollected, storedSizePosition] = await Promise.all([
+    const [
+      storedUseGB,
+      storedHideCollected,
+      storedAutoCalculate,
+      storedAnimationDelays,
+      storedSizePosition,
+    ] = await Promise.all([
       StorageManager.get('useGB'),
       StorageManager.getHideCollectedInSearch(),
+      StorageManager.getAutoCalculate(),
+      StorageManager.getAnimationDelays(),
       StorageManager.getSizeBadgePosition(),
     ])
     useGB.value = typeof storedUseGB === 'boolean' ? storedUseGB : false
     hideCollectedInSearch.value = storedHideCollected
+    autoCalculate.value = storedAutoCalculate
+    animationDelays.value = storedAnimationDelays
     sizeBadgePosition.value = storedSizePosition
   } catch (error) {
     console.error('Error loading settings:', error)
@@ -371,15 +362,19 @@ const loadInitialSyncState = async () => {
   applySyncState(storedState as BackgroundSyncState | undefined)
 }
 
-const onUnitToggle = async () => {
+const onUnitChange = async (nextUseGB: boolean) => {
+  if (nextUseGB === useGB.value) return
+  const previous = useGB.value
+  useGB.value = nextUseGB
   try {
-    await StorageManager.set('useGB', useGB.value)
-    const unitLabel = useGB.value ? 'GB' : 'MB'
+    await StorageManager.set('useGB', nextUseGB)
+    const unitLabel = nextUseGB ? 'GB' : 'MB'
     showMessage(
       `${getMessage('msg_unit_changed', undefined, 'Unit changed to')} ${unitLabel}`,
       'success'
     )
   } catch (error) {
+    useGB.value = previous
     console.error('Error saving unit setting:', error)
     showMessage(getMessage('msg_error_saving', undefined, 'Error saving settings'), 'error')
   }
@@ -393,6 +388,30 @@ const onHideCollectedToggle = async (enabled: boolean) => {
   } catch (error) {
     hideCollectedInSearch.value = previous
     console.error('Error saving hide-collected setting:', error)
+    showMessage(getMessage('msg_error_saving', undefined, 'Error saving settings'), 'error')
+  }
+}
+
+const onAutoCalculateToggle = async (enabled: boolean) => {
+  const previous = autoCalculate.value
+  autoCalculate.value = enabled
+  try {
+    await StorageManager.setAutoCalculate(enabled)
+  } catch (error) {
+    autoCalculate.value = previous
+    console.error('Error saving auto-calculate setting:', error)
+    showMessage(getMessage('msg_error_saving', undefined, 'Error saving settings'), 'error')
+  }
+}
+
+const onAnimationDelaysToggle = async (enabled: boolean) => {
+  const previous = animationDelays.value
+  animationDelays.value = enabled
+  try {
+    await StorageManager.setAnimationDelays(enabled)
+  } catch (error) {
+    animationDelays.value = previous
+    console.error('Error saving animation delays setting:', error)
     showMessage(getMessage('msg_error_saving', undefined, 'Error saving settings'), 'error')
   }
 }
@@ -528,9 +547,24 @@ const handleStorageChange = (
 ) => {
   if (areaName !== 'local') return
 
+  if (changes.useGB) {
+    const nextValue = changes.useGB.newValue
+    useGB.value = typeof nextValue === 'boolean' ? nextValue : false
+  }
+
   if (changes[STORAGE_KEYS.HIDE_COLLECTED_IN_SEARCH]) {
     const nextValue = changes[STORAGE_KEYS.HIDE_COLLECTED_IN_SEARCH].newValue
     hideCollectedInSearch.value = typeof nextValue === 'boolean' ? nextValue : false
+  }
+
+  if (changes[STORAGE_KEYS.AUTO_CALCULATE]) {
+    const nextValue = changes[STORAGE_KEYS.AUTO_CALCULATE].newValue
+    autoCalculate.value = typeof nextValue === 'boolean' ? nextValue : true
+  }
+
+  if (changes[STORAGE_KEYS.ANIMATION_DELAYS]) {
+    const nextValue = changes[STORAGE_KEYS.ANIMATION_DELAYS].newValue
+    animationDelays.value = typeof nextValue === 'boolean' ? nextValue : true
   }
 
   if (changes[STORAGE_KEYS.SIZE_BADGE_POSITION]) {
@@ -587,14 +621,6 @@ onUnmounted(() => {
   min-height: 240px;
   max-height: 600px;
   overflow-y: auto;
-}
-
-.toggle-background {
-  transition: background-color 0.3s ease;
-}
-
-.toggle-dot {
-  transition: transform 0.3s ease;
 }
 
 @media (max-width: 320px) {

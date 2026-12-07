@@ -17,6 +17,7 @@ import {
 } from './workshopSort'
 
 const COLLECTION_ITEM_SELECTOR = '.collectionItem'
+const RECALC_MIN_ANIMATION_MS = 600
 
 export class SteamCollectionAnalyzer {
   private readonly currentUrl = new URL(window.location.href)
@@ -25,6 +26,9 @@ export class SteamCollectionAnalyzer {
 
   private useGB = false
   private sizeBadgePosition: SizeBadgePosition = 'left'
+  private autoCalculate = true
+  private animationDelays = true
+  private hasCalculated = false
   private itemSizes: Record<string, number | string> = {}
   private itemTitles: Record<string, string> = {}
   private uniqueItems: string[] = []
@@ -58,12 +62,22 @@ export class SteamCollectionAnalyzer {
   }
 
   private async loadSettings(): Promise<void> {
-    const [storedUseGB, sizeBadgePosition] = await Promise.all([
+    const [storedUseGB, sizeBadgePosition, autoCalculate, animationDelays] = await Promise.all([
       StorageManager.get('useGB'),
       StorageManager.getSizeBadgePosition(),
+      StorageManager.getAutoCalculate(),
+      StorageManager.getAnimationDelays(),
     ])
     this.useGB = typeof storedUseGB === 'boolean' ? storedUseGB : false
     this.sizeBadgePosition = sizeBadgePosition
+    this.autoCalculate = autoCalculate
+    this.animationDelays = animationDelays
+  }
+
+  private getCalculateButtonLabel(): string {
+    return this.autoCalculate
+      ? getMessage('content_calc_size', undefined, 'Calculate Size')
+      : getMessage('btn_calculate_size', undefined, 'Calculate Size')
   }
 
   private setupStorageListener(): void {
@@ -71,18 +85,42 @@ export class SteamCollectionAnalyzer {
 
     this.storageChangeListener = (changes, areaName) => {
       if (areaName !== 'local') return
-      if (!(STORAGE_KEYS.SIZE_BADGE_POSITION in changes)) return
 
-      const nextValue = changes[STORAGE_KEYS.SIZE_BADGE_POSITION].newValue
-      this.sizeBadgePosition = nextValue === 'inside' ? 'inside' : 'left'
+      if (STORAGE_KEYS.SIZE_BADGE_POSITION in changes) {
+        const nextValue = changes[STORAGE_KEYS.SIZE_BADGE_POSITION].newValue
+        this.sizeBadgePosition = nextValue === 'inside' ? 'inside' : 'left'
 
-      if (Object.keys(this.itemSizes).length > 0) {
-        renderItemSizeBadges(
-          COLLECTION_ITEM_SELECTOR,
-          this.itemSizes,
-          getWorkshopItemId,
-          this.sizeBadgePosition
-        )
+        if (Object.keys(this.itemSizes).length > 0) {
+          renderItemSizeBadges(
+            COLLECTION_ITEM_SELECTOR,
+            this.itemSizes,
+            getWorkshopItemId,
+            this.sizeBadgePosition
+          )
+        }
+      }
+
+      if (STORAGE_KEYS.AUTO_CALCULATE in changes) {
+        const nextValue = changes[STORAGE_KEYS.AUTO_CALCULATE].newValue
+        const nextAutoCalculate = typeof nextValue === 'boolean' ? nextValue : true
+        const wasAutoCalculate = this.autoCalculate
+        this.autoCalculate = nextAutoCalculate
+
+        if (!wasAutoCalculate && nextAutoCalculate && !this.hasCalculated) {
+          void this.runAutoCalculation()
+        } else if (
+          !nextAutoCalculate &&
+          !this.hasCalculated &&
+          this.calcButton &&
+          !this.isCalculating(this.calcButton)
+        ) {
+          this.calcButton.textContent = this.getCalculateButtonLabel()
+        }
+      }
+
+      if (STORAGE_KEYS.ANIMATION_DELAYS in changes) {
+        const nextValue = changes[STORAGE_KEYS.ANIMATION_DELAYS].newValue
+        this.animationDelays = typeof nextValue === 'boolean' ? nextValue : true
       }
     }
 
@@ -113,7 +151,7 @@ export class SteamCollectionAnalyzer {
     }
 
     const calcButton = this.createButton(
-      getMessage('content_calc_size', undefined, 'Calculate Size'),
+      this.getCalculateButtonLabel(),
       '_calc _calcSpan'
     )
     const likeAllButton = this.createButton(
@@ -153,13 +191,12 @@ export class SteamCollectionAnalyzer {
       this.setupSortButton(sortButton)
       await this.setupLikeAllButton(likeAllButton, this.uniqueItems)
       this.updateStatus(0)
-      const missingIds = await this.applyCachedSizes(sortButton, calcButton)
       void this.writeLastCollection()
 
       buttonLocation.append(calcButton, sortButton, likeAllButton, statusNote, liveRegion)
 
-      if (missingIds.length > 0) {
-        await this.fetchMissingSizes(missingIds, calcButton, sortButton)
+      if (this.autoCalculate) {
+        await this.runAutoCalculation()
       }
 
       this.sorter.observeMutations(
@@ -198,19 +235,22 @@ export class SteamCollectionAnalyzer {
     sortButton: HTMLButtonElement
   ): void {
     button.onclick = async () => {
-      if (button.classList.contains('scsv-loading')) return
+      if (this.isCalculating(button)) return
       if (this.uniqueItems.length === 0) {
         console.debug('No workshop items found')
         return
       }
 
-      button.classList.add('scsv-loading')
+      this.setButtonLoading(button, true)
       try {
         const result = await SteamAPI.calculateWorkshopItemsSize(this.uniqueItems)
         this.itemSizes = result.itemSizes
         this.itemTitles = { ...this.itemTitles, ...result.itemTitles }
+        this.hasCalculated = true
 
         await StorageManager.sizeCache.setMany(this.buildCacheEntries(result))
+        await this.saveCollectionCalc()
+
         this.renderKnownSizes(button, sortButton, false)
         await this.restoreSortDirection(sortButton)
 
@@ -219,7 +259,8 @@ export class SteamCollectionAnalyzer {
           this.useGB
         )
         button.textContent = totalSize
-        button.classList.remove('scsv-loading')
+        button.dataset.scsvHasValue = '1'
+        this.setButtonLoading(button, false)
         button.classList.add('scsv-success')
         announceLive(this.liveRegion, totalSize)
 
@@ -235,7 +276,7 @@ export class SteamCollectionAnalyzer {
       } catch (error) {
         console.error('Error calculating size:', error)
         button.textContent = getMessage('content_error', undefined, 'Error')
-        button.classList.remove('scsv-loading')
+        this.setButtonLoading(button, false)
         button.classList.add('scsv-error')
 
         window.setTimeout(() => {
@@ -243,7 +284,8 @@ export class SteamCollectionAnalyzer {
           if (Object.keys(this.itemSizes).length > 0) {
             this.renderKnownSizes(button, sortButton, false)
           } else {
-            button.textContent = getMessage('content_calc_size', undefined, 'Calculate Size')
+            button.textContent = this.getCalculateButtonLabel()
+            delete button.dataset.scsvHasValue
           }
         }, 3000)
       }
@@ -274,10 +316,56 @@ export class SteamCollectionAnalyzer {
     return ids.filter(id => this.itemSizes[id] === 'N/A').length
   }
 
+  private isCalculating(button: HTMLButtonElement): boolean {
+    return (
+      button.classList.contains('scsv-loading') ||
+      button.classList.contains('scsv-btn-recalculating')
+    )
+  }
+
+  private setButtonLoading(button: HTMLButtonElement, active: boolean): void {
+    button.classList.toggle('scsv-loading', active)
+  }
+
+  private setCalculatingState(
+    button: HTMLButtonElement,
+    active: boolean,
+    recalculating = false
+  ): void {
+    if (!active) {
+      button.classList.remove('scsv-loading', 'scsv-btn-recalculating')
+      return
+    }
+
+    if (recalculating) {
+      button.classList.add('scsv-btn-recalculating')
+    } else {
+      this.setButtonLoading(button, true)
+    }
+  }
+
+  private computeItemSignature(ids: string[]): string {
+    return [...new Set(ids)].sort().join(',')
+  }
+
+  private async saveCollectionCalc(): Promise<void> {
+    if (!this.id || this.uniqueItems.length === 0) return
+
+    await StorageManager.collectionCalc.set(this.id, {
+      totalSize: this.computeTotalBytes(this.uniqueItems),
+      missingCount: this.countFailedItems(this.uniqueItems),
+      itemCount: this.uniqueItems.length,
+      itemSignature: this.computeItemSignature(this.uniqueItems),
+      updatedAt: Date.now(),
+    })
+  }
+
   private renderKnownSizes(
     calcButton: HTMLButtonElement,
     sortButton: HTMLButtonElement,
-    fromCacheOnly: boolean
+    fromCacheOnly: boolean,
+    overrideTotalBytes?: number,
+    overrideMissingCount?: number
   ): void {
     renderItemSizeBadges(
       COLLECTION_ITEM_SELECTOR,
@@ -292,10 +380,11 @@ export class SteamCollectionAnalyzer {
       undefined,
       'Click to change the sorting order'
     )
-    this.updateStatus(this.countFailedItems(this.uniqueItems))
+    this.updateStatus(overrideMissingCount ?? this.countFailedItems(this.uniqueItems))
 
-    const totalBytes = this.computeTotalBytes(this.uniqueItems)
+    const totalBytes = overrideTotalBytes ?? this.computeTotalBytes(this.uniqueItems)
     calcButton.textContent = FileFormatter.formatSteamSizeWithUnit(totalBytes, this.useGB)
+    calcButton.dataset.scsvHasValue = '1'
     calcButton.title = fromCacheOnly
       ? getMessage('content_cached_hint', undefined, 'From cache – click to refresh')
       : getMessage('content_refresh_hint', undefined, 'Click to refresh')
@@ -311,6 +400,53 @@ export class SteamCollectionAnalyzer {
     }
   }
 
+  private async runAutoCalculation(): Promise<void> {
+    if (!this.calcButton || !this.sortButton) return
+    if (this.isCalculating(this.calcButton)) return
+    if (this.uniqueItems.length === 0) return
+
+    const itemSignature = this.computeItemSignature(this.uniqueItems)
+    const [cached, collectionCalc] = await Promise.all([
+      StorageManager.sizeCache.getMany(this.uniqueItems),
+      this.id ? StorageManager.collectionCalc.get(this.id) : Promise.resolve(null),
+    ])
+
+    if (Object.keys(cached.sizes).length > 0) {
+      this.itemSizes = { ...this.itemSizes, ...cached.sizes }
+      this.itemTitles = { ...this.itemTitles, ...cached.titles }
+    }
+
+    if (collectionCalc && collectionCalc.itemSignature === itemSignature) {
+      this.hasCalculated = true
+      this.renderKnownSizes(
+        this.calcButton,
+        this.sortButton,
+        true,
+        collectionCalc.totalSize,
+        collectionCalc.missingCount
+      )
+      await this.restoreSortDirection(this.sortButton)
+      if (this.sortDirection !== 'none') {
+        this.applySort()
+      }
+      return
+    }
+
+    if (Object.keys(cached.sizes).length > 0) {
+      this.hasCalculated = true
+      this.renderKnownSizes(this.calcButton, this.sortButton, true)
+      await this.restoreSortDirection(this.sortButton)
+    }
+
+    const missingIds = this.uniqueItems.filter(id => typeof cached.sizes[id] !== 'number')
+    if (missingIds.length > 0) {
+      await this.fetchMissingSizes(missingIds, this.calcButton, this.sortButton)
+    } else {
+      this.hasCalculated = true
+      await this.saveCollectionCalc()
+    }
+  }
+
   private async applyCachedSizes(
     sortButton: HTMLButtonElement,
     calcButton: HTMLButtonElement,
@@ -322,6 +458,7 @@ export class SteamCollectionAnalyzer {
     if (Object.keys(cached.sizes).length > 0) {
       this.itemSizes = { ...this.itemSizes, ...cached.sizes }
       this.itemTitles = { ...this.itemTitles, ...cached.titles }
+      this.hasCalculated = true
       this.renderKnownSizes(calcButton, sortButton, true)
       await this.restoreSortDirection(sortButton)
     }
@@ -336,13 +473,27 @@ export class SteamCollectionAnalyzer {
   ): Promise<void> {
     if (missingIds.length === 0) return
 
-    calcButton.classList.add('scsv-loading')
+    const hasExistingValue = this.hasCalculated || calcButton.dataset.scsvHasValue === '1'
+    const recalculationStartedAt =
+      hasExistingValue && this.animationDelays ? Date.now() : null
+
+    this.setCalculatingState(calcButton, true, hasExistingValue)
     try {
       const result = await SteamAPI.calculateWorkshopItemsSize(missingIds)
       this.itemSizes = { ...this.itemSizes, ...result.itemSizes }
       this.itemTitles = { ...this.itemTitles, ...result.itemTitles }
+      this.hasCalculated = true
 
       await StorageManager.sizeCache.setMany(this.buildCacheEntries(result))
+      await this.saveCollectionCalc()
+
+      if (recalculationStartedAt !== null && this.animationDelays) {
+        const remaining = RECALC_MIN_ANIMATION_MS - (Date.now() - recalculationStartedAt)
+        if (remaining > 0) {
+          await new Promise<void>(resolve => window.setTimeout(resolve, remaining))
+        }
+      }
+
       this.renderKnownSizes(calcButton, sortButton, false)
       await this.restoreSortDirection(sortButton)
 
@@ -352,7 +503,7 @@ export class SteamCollectionAnalyzer {
     } catch (error) {
       console.error('Error calculating missing sizes:', error)
     } finally {
-      calcButton.classList.remove('scsv-loading')
+      this.setCalculatingState(calcButton, false)
     }
   }
 
@@ -376,13 +527,17 @@ export class SteamCollectionAnalyzer {
       this.sorter.recordElements(
         document.querySelectorAll<HTMLElement>(COLLECTION_ITEM_SELECTOR)
       )
-      const missingIds = await this.applyCachedSizes(
-        this.sortButton,
-        this.calcButton,
-        newIds
-      )
-      if (missingIds.length > 0) {
-        await this.fetchMissingSizes(missingIds, this.calcButton, this.sortButton)
+      if (this.autoCalculate || this.hasCalculated) {
+        const missingIds = await this.applyCachedSizes(
+          this.sortButton,
+          this.calcButton,
+          newIds
+        )
+        if (missingIds.length > 0) {
+          await this.fetchMissingSizes(missingIds, this.calcButton, this.sortButton)
+        } else {
+          await this.saveCollectionCalc()
+        }
       }
     }
 

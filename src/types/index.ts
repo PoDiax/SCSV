@@ -84,6 +84,14 @@ export type SizeBadgePosition = 'left' | 'inside'
 
 export type SyncStatus = 'idle' | 'syncing' | 'done' | 'error'
 
+export interface CollectionCalcEntry {
+  totalSize: number
+  missingCount: number
+  itemCount: number
+  itemSignature: string
+  updatedAt: number
+}
+
 export interface SyncProgressState {
   status: SyncStatus
   phase?: string
@@ -92,6 +100,7 @@ export interface SyncProgressState {
   steamId?: string
   collectionCount?: number
   updatedAt: number
+  completedAt?: number
   error?: string
 }
 
@@ -102,8 +111,11 @@ export interface ItemSize {
 export interface ExtensionStorage {
   useGB?: boolean
   scsv_hide_collected_in_search?: boolean
+  scsv_auto_calculate?: boolean
+  scsv_animation_delays?: boolean
   scsv_size_badge_position?: SizeBadgePosition
   scsv_size_cache_v1?: SizeCacheMap
+  scsv_collection_calc_v1?: Record<string, CollectionCalcEntry>
   scsv_last_collection?: LastCollectionRecord
   scsv_sync_state?: SyncProgressState
   [key: `scsv_collections_cache_${string}`]: CollectionIndexEntry[]

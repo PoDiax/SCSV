@@ -23,6 +23,8 @@ export class MyWorkshopAnalyzer {
 
   private useGB = false
   private sizeBadgePosition: SizeBadgePosition = 'left'
+  private autoCalculate = true
+  private hasCalculated = false
   private itemSizes: Record<string, number | string> = {}
   private itemIds: string[] = []
   private sortDirection: SortDirection = 'none'
@@ -46,9 +48,8 @@ export class MyWorkshopAnalyzer {
 
     this.setupStorageListener()
     this.createPanel()
-    const missingIds = await this.loadCachedSizes()
-    if (missingIds.length > 0) {
-      await this.fetchMissingSizes(missingIds)
+    if (this.autoCalculate) {
+      await this.runAutoCalculation()
     }
     this.sorter.observeMutations(
       () => this.sortDirection !== 'none' || this.getUnseenDomItemIds().length > 0,
@@ -59,12 +60,20 @@ export class MyWorkshopAnalyzer {
   }
 
   private async loadSettings(): Promise<void> {
-    const [storedUseGB, sizeBadgePosition] = await Promise.all([
+    const [storedUseGB, sizeBadgePosition, autoCalculate] = await Promise.all([
       StorageManager.get('useGB'),
       StorageManager.getSizeBadgePosition(),
+      StorageManager.getAutoCalculate(),
     ])
     this.useGB = typeof storedUseGB === 'boolean' ? storedUseGB : false
     this.sizeBadgePosition = sizeBadgePosition
+    this.autoCalculate = autoCalculate
+  }
+
+  private getCalculateButtonLabel(): string {
+    return this.autoCalculate
+      ? getMessage('content_calc_size', undefined, 'Calculate Size')
+      : getMessage('btn_calculate_size', undefined, 'Calculate Size')
   }
 
   private setupStorageListener(): void {
@@ -72,18 +81,37 @@ export class MyWorkshopAnalyzer {
 
     this.storageChangeListener = (changes, areaName) => {
       if (areaName !== 'local') return
-      if (!(STORAGE_KEYS.SIZE_BADGE_POSITION in changes)) return
 
-      const nextValue = changes[STORAGE_KEYS.SIZE_BADGE_POSITION].newValue
-      this.sizeBadgePosition = nextValue === 'inside' ? 'inside' : 'left'
+      if (STORAGE_KEYS.SIZE_BADGE_POSITION in changes) {
+        const nextValue = changes[STORAGE_KEYS.SIZE_BADGE_POSITION].newValue
+        this.sizeBadgePosition = nextValue === 'inside' ? 'inside' : 'left'
 
-      if (Object.keys(this.itemSizes).length > 0) {
-        renderItemSizeBadges(
-          WORKSHOP_ITEM_SELECTOR,
-          this.itemSizes,
-          getWorkshopItemId,
-          this.sizeBadgePosition
-        )
+        if (Object.keys(this.itemSizes).length > 0) {
+          renderItemSizeBadges(
+            WORKSHOP_ITEM_SELECTOR,
+            this.itemSizes,
+            getWorkshopItemId,
+            this.sizeBadgePosition
+          )
+        }
+      }
+
+      if (STORAGE_KEYS.AUTO_CALCULATE in changes) {
+        const nextValue = changes[STORAGE_KEYS.AUTO_CALCULATE].newValue
+        const nextAutoCalculate = typeof nextValue === 'boolean' ? nextValue : true
+        const wasAutoCalculate = this.autoCalculate
+        this.autoCalculate = nextAutoCalculate
+
+        if (!wasAutoCalculate && nextAutoCalculate && !this.hasCalculated) {
+          void this.runAutoCalculation()
+        } else if (
+          !nextAutoCalculate &&
+          !this.hasCalculated &&
+          this.calcButton &&
+          !this.calcButton.classList.contains('scsv-loading')
+        ) {
+          this.calcButton.textContent = this.getCalculateButtonLabel()
+        }
       }
     }
 
@@ -160,7 +188,7 @@ export class MyWorkshopAnalyzer {
     const calcButton = document.createElement('button')
     calcButton.type = 'button'
     calcButton.className = 'general_btn scsv-design'
-    calcButton.textContent = getMessage('content_calc_size', undefined, 'Calculate Size')
+    calcButton.textContent = this.getCalculateButtonLabel()
     this.calcButton = calcButton
 
     const sortButton = document.createElement('button')
@@ -339,6 +367,16 @@ export class MyWorkshopAnalyzer {
     }
   }
 
+  private async runAutoCalculation(): Promise<void> {
+    if (!this.calcButton || this.calcButton.classList.contains('scsv-loading')) return
+
+    this.hasCalculated = true
+    const missingIds = await this.loadCachedSizes()
+    if (missingIds.length > 0) {
+      await this.fetchMissingSizes(missingIds)
+    }
+  }
+
   private async loadCachedSizes(
     targetIds: string[] = this.itemIds
   ): Promise<string[]> {
@@ -399,9 +437,11 @@ export class MyWorkshopAnalyzer {
     const newIds = this.getUnseenDomItemIds()
     if (newIds.length > 0) {
       this.refreshItems()
-      const missingIds = await this.loadCachedSizes(newIds)
-      if (missingIds.length > 0) {
-        await this.fetchMissingSizes(missingIds)
+      if (this.autoCalculate || this.hasCalculated) {
+        const missingIds = await this.loadCachedSizes(newIds)
+        if (missingIds.length > 0) {
+          await this.fetchMissingSizes(missingIds)
+        }
       }
     }
 
@@ -421,6 +461,7 @@ export class MyWorkshopAnalyzer {
     try {
       const result = await SteamAPI.calculateWorkshopItemsSize(this.itemIds)
       this.itemSizes = result.itemSizes
+      this.hasCalculated = true
 
       await StorageManager.sizeCache.setMany(this.buildCacheEntries(result))
       this.renderKnownSizes(false)
@@ -456,11 +497,7 @@ export class MyWorkshopAnalyzer {
         if (Object.keys(this.itemSizes).length > 0) {
           this.renderKnownSizes(false)
         } else {
-          this.calcButton.textContent = getMessage(
-            'content_calc_size',
-            undefined,
-            'Calculate Size'
-          )
+          this.calcButton.textContent = this.getCalculateButtonLabel()
         }
       }, 3000)
     } finally {

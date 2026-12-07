@@ -14,6 +14,7 @@ import type {
 
 export const SYNC_ALARM_NAME = 'scsv-auto-sync'
 export const SYNC_INTERVAL_MINUTES = 30
+const AUTO_SYNC_THROTTLE_MS = 24 * 60 * 60 * 1000
 const SIZE_SYNC_BATCH_SIZE = 100
 const SIZE_SYNC_DELAY_MS = 500
 
@@ -30,6 +31,12 @@ let inFlightSync: Promise<SyncResult> | null = null
 
 async function writeSyncState(state: SyncProgressState): Promise<void> {
   try {
+    if (state.completedAt === undefined) {
+      const prev = await StorageManager.getSyncState()
+      if (typeof prev?.completedAt === 'number') {
+        state = { ...state, completedAt: prev.completedAt }
+      }
+    }
     await StorageManager.setSyncState(state)
   } catch (error) {
     console.warn('Failed to persist sync state:', error)
@@ -173,6 +180,20 @@ async function syncMissingItemSizes(
 }
 
 async function runSync(source: SyncSource): Promise<SyncResult> {
+  if (source === 'alarm' || source === 'startup') {
+    const prevState = await StorageManager.getSyncState()
+    if (
+      typeof prevState?.completedAt === 'number' &&
+      Date.now() - prevState.completedAt < AUTO_SYNC_THROTTLE_MS
+    ) {
+      return {
+        ok: true,
+        steamId: prevState.steamId,
+        totalCollections: prevState.collectionCount,
+      }
+    }
+  }
+
   await writeSyncState({
     status: 'syncing',
     phase: 'auth',
@@ -209,6 +230,7 @@ async function runSync(source: SyncSource): Promise<SyncResult> {
 
     if (total === 0) {
       await StorageManager.collectionIndex.save(user.steamId, [])
+      const completedAt = Date.now()
       await writeSyncState({
         status: 'done',
         phase: 'done',
@@ -216,7 +238,8 @@ async function runSync(source: SyncSource): Promise<SyncResult> {
         total: 0,
         steamId: user.steamId,
         collectionCount: 0,
-        updatedAt: Date.now(),
+        updatedAt: completedAt,
+        completedAt,
       })
       return { ok: true, steamId: user.steamId, totalCollections: 0 }
     }
@@ -248,6 +271,7 @@ async function runSync(source: SyncSource): Promise<SyncResult> {
 
     await syncMissingItemSizes(collections, user.steamId, total)
 
+    const completedAt = Date.now()
     await writeSyncState({
       status: 'done',
       phase: 'done',
@@ -255,7 +279,8 @@ async function runSync(source: SyncSource): Promise<SyncResult> {
       total,
       steamId: user.steamId,
       collectionCount: total,
-      updatedAt: Date.now(),
+      updatedAt: completedAt,
+      completedAt,
     })
 
     return { ok: true, steamId: user.steamId, totalCollections: total }

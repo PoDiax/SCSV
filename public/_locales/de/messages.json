@@ -217,5 +217,23 @@
   },
   "popup_largest_owned": {
     "message": "In Besitz"
+  },
+  "popup_auto_calculate_label": {
+    "message": "Auto-calculate sizes"
+  },
+  "popup_auto_calculate_desc": {
+    "message": "Automatically calculate sizes on collection pages (off = click to calculate)"
+  },
+  "btn_calculate_size": {
+    "message": "Calculate Size"
+  },
+  "popup_animation_delays_label": {
+    "message": "Animation delays"
+  },
+  "popup_animation_delays_desc": {
+    "message": "Keep brief visual delays on recalculation (off = instant)"
+  },
+  "popup_unit_label": {
+    "message": "Size unit"
   }
 }
