@@ -1,106 +1,97 @@
 <template>
   <div class="popup-container bg-steam-dark text-steam-green min-w-[200px] max-w-[400px] w-full">
     <div class="flex flex-col items-center justify-center p-4 space-y-4">
-      <!-- Logo with animation -->
       <div class="flex items-center space-x-3 animate-fade-in">
-        <img 
-          src="../../../icon.png" 
-          alt="Steam Collection Size Viewer" 
+        <img
+          src="/icon.png"
+          alt="Steam Collection Size Viewer"
           class="w-12 h-12 rounded-lg hover:scale-110 transition-transform duration-300"
         >
         <div class="text-center">
           <h1 class="text-lg font-bold text-steam-light-green">
-            {{ t('popup_title') }}
+            {{ getMessage('popup_title', undefined, 'Steam Collection') }}
           </h1>
-          <p class="text-sm text-steam-blue">{{ t('popup_subtitle') }}</p>
+          <p class="text-sm text-steam-blue">
+            {{ getMessage('popup_subtitle', undefined, 'Size Viewer') }}
+          </p>
         </div>
       </div>
 
-      <!-- Workshop link -->
       <div class="animate-slide-in">
-        <a 
-          href="https://steamcommunity.com/workshop/" 
+        <a
+          href="https://steamcommunity.com/workshop/"
           target="_blank"
+          rel="noopener noreferrer"
           class="text-steam-light-green hover:text-steam-green transition-colors duration-300 text-lg font-semibold hover:underline"
         >
-          {{ t('popup_workshop_link') }}
+          {{ getMessage('popup_workshop_link', undefined, 'Workshop') }}
         </a>
       </div>
 
-      <!-- Unit toggle -->
       <div class="toggle-container animate-slide-in flex items-center space-x-3 p-2 rounded-lg bg-steam-dark bg-opacity-50">
         <span class="text-sm text-steam-blue">MB</span>
         <label class="relative inline-flex items-center cursor-pointer">
-          <input 
-            type="checkbox" 
-            v-model="useGB" 
+          <input
+            type="checkbox"
+            v-model="useGB"
             @change="onUnitToggle"
             class="sr-only"
           >
-          <div class="toggle-background w-14 h-7 bg-gray-600 rounded-full p-1 transition-all duration-300"
-              :class="{ 'bg-steam-green': useGB }">
-            <div class="toggle-dot w-5 h-5 bg-white rounded-full shadow-md transform transition-transform duration-300"
-                :class="{ 'translate-x-7': useGB }">
-            </div>
+          <div
+            class="toggle-background w-14 h-7 bg-gray-600 rounded-full p-1 transition-all duration-300"
+            :class="{ 'bg-steam-green': useGB }"
+          >
+            <div
+              class="toggle-dot w-5 h-5 bg-white rounded-full shadow-md transform transition-transform duration-300"
+              :class="{ 'translate-x-7': useGB }"
+            ></div>
           </div>
         </label>
         <span class="text-sm text-steam-blue">GB</span>
       </div>
 
-      <!-- Sync Collections Button -->
-      <div class="w-full">
-        <button 
-          @click="syncCollections"
-          :disabled="isSyncing"
-          class="steam-button w-full px-4 py-2 bg-[#2a475e] text-[#66c0f4] border border-[#66c0f4] rounded-lg font-semibold text-sm hover:bg-[#66c0f4] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
-        >
-          <span v-if="isSyncing" class="flex items-center justify-center space-x-2">
-            <div class="loading-spinner w-4 h-4"></div>
-            <span>{{ t('popup_syncing') }}</span>
-          </span>
-          <span v-else>{{ t('popup_sync_btn') }}</span>
-        </button>
-        
-        <!-- Progress Bar -->
-        <div v-if="isSyncing" class="mt-2 text-center animate-fade-in">
-          <div class="w-full bg-gray-700 rounded-full h-2.5 mt-1 overflow-hidden">
-            <div class="bg-steam-light-green h-2.5 rounded-full transition-all duration-300" :style="{ width: `${syncProgress}%` }"></div>
-          </div>
-          <p class="text-xs text-steam-light-green mt-1">{{ t('popup_sync_progress') }} {{ syncCurrent }} / {{ syncTotal }} {{ t('popup_collections_text') }}</p>
-        </div>
+      <SettingsPanel
+        :hide-collected-in-search="hideCollectedInSearch"
+        :size-badge-position="sizeBadgePosition"
+        @toggle="onHideCollectedToggle"
+        @change-size-position="onSizePositionChange"
+      />
 
-        <!-- Cache Stats -->
-        <div v-if="cacheItemCount > 0 && !isSyncing" class="mt-2 text-center animate-fade-in flex flex-col items-center">
-          <p class="text-xs text-steam-blue">{{ t('popup_cache_items') }} <span class="text-steam-light-green font-semibold">{{ cacheItemCount }}</span> ({{ cacheSizeKB }} KB)</p>
-          <button 
-            @click="showDebug = !showDebug" 
-            class="mt-1 text-[10px] text-steam-blue hover:text-steam-light-green underline"
-          >
-            {{ showDebug ? t('popup_hide_cache') : t('popup_view_cache') }}
-          </button>
-        </div>
-        
-        <!-- Debug Cache View -->
-        <div v-if="showDebug" class="mt-2 w-full animate-fade-in">
-          <textarea 
-            readonly 
-            class="w-full h-32 text-xs bg-gray-800 text-steam-light-green p-2 rounded custom-scrollbar border border-gray-600 focus:outline-none"
-            :value="debugCacheContent"
-          ></textarea>
-        </div>
-      </div>
+      <SyncPanel
+        :is-syncing="isSyncing"
+        :sync-phase="syncPhase"
+        :sync-progress="syncProgress"
+        :sync-current="syncCurrent"
+        :sync-total="syncTotal"
+        :cache-item-count="cacheItemCount"
+        :cache-size-k-b="cacheSizeKB"
+        :debug-cache-content="debugCacheContent"
+        @sync="triggerSync"
+      />
 
-      <button 
+      <button
+        type="button"
         @click="clearLikedAddons"
         :disabled="isClearing"
         class="steam-button px-4 py-2 bg-steam-light-green text-steam-dark rounded-lg font-semibold text-sm hover:bg-steam-green hover:text-white disabled:opacity-50 disabled:cursor-not-allowed min-w-[120px] w-full"
       >
         <span v-if="isClearing" class="flex items-center justify-center space-x-2">
           <div class="loading-spinner w-4 h-4"></div>
-          <span>{{ t('popup_clearing') }}</span>
+          <span>{{ getMessage('popup_clearing', undefined, 'Clearing...') }}</span>
         </span>
-        <span v-else>{{ t('popup_clear_btn') }}</span>
+        <span v-else>{{ getMessage('popup_clear_btn', undefined, 'Clear Liked Addons') }}</span>
       </button>
+
+      <CollectionOverview
+        :collections="collections"
+        :loaded="overviewLoaded"
+      />
+
+      <LargestItemsList
+        :items="largestItems"
+        :owned-items="ownedLargestItems"
+        :collection-title="lastCollectionTitle"
+      />
 
       <div v-if="statusMessage" class="animate-fade-in text-center">
         <p class="text-xs" :class="statusMessageClass">
@@ -108,42 +99,70 @@
         </p>
       </div>
 
-      <div class="text-xs text-center opacity-70">
-        <a 
-          href="https://github.com/PoDiax/SCSV" 
-          target="_blank" 
-          class="text-steam-light-blue hover:text-steam-light-green transition-colors hover:underline"
-          title="View Source on GitHub / Report Issues"
-        >
-          v{{ version }}
-        </a>
+      <div class="text-xs text-steam-light-blue text-center opacity-70">
+        v{{ version }}
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import browser from 'webextension-polyfill'
-import { version } from '~/package.json'
-import { CollectionService } from '~/src/shared/CollectionService'
+import { version as pkgVersion } from '~/package.json'
+import type { SizeBadgePosition } from '~/src/types'
+import { FileFormatter } from '~/src/utils/formatter'
+import { getMessage } from '~/src/utils/i18n'
+import { SteamAPI } from '~/src/utils/steamAPI'
+import { STORAGE_KEYS, StorageManager } from '~/src/utils/storage'
+import CollectionOverview, { type CollectionSummary } from './components/CollectionOverview.vue'
+import LargestItemsList, { type LargestItem } from './components/LargestItemsList.vue'
+import SettingsPanel from './components/SettingsPanel.vue'
+import SyncPanel from './components/SyncPanel.vue'
 
-const t = (key: string, substitutions?: string | string[]) => {
-  return browser.i18n.getMessage(key, substitutions) || key
+interface BackgroundSyncState {
+  status: 'idle' | 'syncing' | 'completed' | 'done' | 'error'
+  phase?: string
+  progress?: number
+  current?: number
+  total?: number
+  steamId?: string
+  error?: string
+  updatedAt?: number
 }
 
+interface SyncResponse {
+  ok?: boolean
+  steamId?: string
+  totalCollections?: number
+  error?: string
+}
+
+const version = browser.runtime?.getManifest?.()?.version || pkgVersion
+
 const useGB = ref(false)
+const hideCollectedInSearch = ref(false)
+const sizeBadgePosition = ref<SizeBadgePosition>('left')
 const isClearing = ref(false)
 const isSyncing = ref(false)
+const syncPhase = ref('')
 const syncProgress = ref(0)
 const syncCurrent = ref(0)
 const syncTotal = ref(0)
 const cacheItemCount = ref(0)
 const cacheSizeKB = ref(0)
-const showDebug = ref(false)
 const debugCacheContent = ref('')
 const statusMessage = ref('')
 const statusType = ref<'success' | 'error' | 'info'>('info')
+const currentSteamId = ref<string | null>(null)
+
+const collections = ref<CollectionSummary[]>([])
+const largestItems = ref<LargestItem[]>([])
+const ownedLargestItems = ref<LargestItem[]>([])
+const lastCollectionTitle = ref('')
+const overviewLoaded = ref(false)
+
+let statusTimer: ReturnType<typeof setTimeout> | null = null
 
 const statusMessageClass = computed(() => {
   switch (statusType.value) {
@@ -156,158 +175,410 @@ const statusMessageClass = computed(() => {
   }
 })
 
-const currentSteamId = ref<string | null>(null)
-
 const showMessage = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
   statusMessage.value = message
   statusType.value = type
-  setTimeout(() => {
+  if (statusTimer) {
+    clearTimeout(statusTimer)
+  }
+  statusTimer = setTimeout(() => {
     statusMessage.value = ''
+    statusTimer = null
   }, 3000)
+}
+
+const applySyncState = (state: BackgroundSyncState | undefined) => {
+  if (!state) return
+
+  if (state.steamId) {
+    currentSteamId.value = state.steamId
+  }
+
+  const current = state.current ?? 0
+  const total = state.total ?? 0
+  const progress =
+    typeof state.progress === 'number'
+      ? state.progress
+      : total > 0
+        ? Math.round((current / total) * 100)
+        : 0
+
+  syncCurrent.value = current
+  syncTotal.value = total
+  syncProgress.value = progress
+  syncPhase.value = state.phase ?? ''
+  isSyncing.value = state.status === 'syncing'
 }
 
 const loadSettings = async () => {
   try {
-    const result = await browser.storage.local.get('useGB')
-    useGB.value = typeof result.useGB === 'boolean' ? result.useGB : false
+    const [storedUseGB, storedHideCollected, storedSizePosition] = await Promise.all([
+      StorageManager.get('useGB'),
+      StorageManager.getHideCollectedInSearch(),
+      StorageManager.getSizeBadgePosition(),
+    ])
+    useGB.value = typeof storedUseGB === 'boolean' ? storedUseGB : false
+    hideCollectedInSearch.value = storedHideCollected
+    sizeBadgePosition.value = storedSizePosition
   } catch (error) {
     console.error('Error loading settings:', error)
-    showMessage(t('msg_error_saving'), 'error')
+    showMessage(getMessage('msg_error_saving', undefined, 'Error saving settings'), 'error')
   }
 }
 
-const loadCacheStats = async () => {
+const resolveSteamId = async (): Promise<string | null> => {
+  if (currentSteamId.value) return currentSteamId.value
+  const user = await SteamAPI.getCurrentUser()
+  if (user?.steamId) {
+    currentSteamId.value = user.steamId
+    return user.steamId
+  }
+  return null
+}
+
+const loadCacheStats = async (steamId: string | null) => {
   try {
-    const user = await CollectionService.getCurrentUser()
-    if (!user) {
+    if (!steamId) {
       cacheItemCount.value = 0
-      debugCacheContent.value = t('msg_not_logged_in')
+      cacheSizeKB.value = 0
+      debugCacheContent.value = getMessage('msg_not_logged_in', undefined, 'Not logged into Steam.')
       return
     }
-    
-    currentSteamId.value = user.steamId
-    const cacheKey = `scsv_collection_cache_${user.steamId}`
-    const storage = await browser.storage.local.get(cacheKey)
-    const cache = storage[cacheKey] || {}
-    const keys = Object.keys(cache)
-    cacheItemCount.value = keys.length
-    
+
+    const cache = await StorageManager.collectionItems.load(steamId)
+    cacheItemCount.value = Object.keys(cache).length
+
+    const serialized = JSON.stringify(cache, null, 2)
     const sizeBytes = new Blob([JSON.stringify(cache)]).size
     cacheSizeKB.value = Math.round(sizeBytes / 1024)
-    
-    debugCacheContent.value = JSON.stringify(cache, null, 2)
+    debugCacheContent.value = serialized
   } catch (error) {
     console.error('Failed to load cache stats:', error)
   }
 }
 
+const loadOverview = async (steamId: string | null) => {
+  try {
+    if (!steamId) {
+      collections.value = []
+      largestItems.value = []
+      ownedLargestItems.value = []
+      lastCollectionTitle.value = ''
+      return
+    }
+
+    const [index, sizes, last] = await Promise.all([
+      StorageManager.collectionIndex.load(steamId),
+      StorageManager.sizeCache.getAll(),
+      StorageManager.getLastCollection(),
+    ])
+
+    collections.value = index
+      .map((collection) => {
+        let totalBytes = 0
+        let knownCount = 0
+
+        for (const itemId of collection.itemIds) {
+          const entry = sizes[itemId]
+          if (entry && typeof entry.b === 'number') {
+            totalBytes += entry.b
+            knownCount++
+          }
+        }
+
+        return {
+          id: collection.id,
+          title: collection.title,
+          count: collection.count,
+          totalBytes,
+          knownCount,
+        }
+      })
+      .sort((a, b) => b.totalBytes - a.totalBytes)
+
+    if (last?.itemIds?.length) {
+      lastCollectionTitle.value = last.title || ''
+      largestItems.value = last.itemIds
+        .map((itemId) => ({
+          id: itemId,
+          title: sizes[itemId]?.n || itemId,
+          bytes: sizes[itemId]?.b ?? 0,
+        }))
+        .filter((item) => item.bytes > 0)
+        .sort((a, b) => b.bytes - a.bytes)
+        .slice(0, 5)
+        .map((item) => ({
+          id: item.id,
+          title: item.title,
+          size: FileFormatter.formatSteamSize(item.bytes),
+        }))
+    } else {
+      largestItems.value = []
+      lastCollectionTitle.value = ''
+    }
+
+    const ownedItemCollections = new Map<string, string>()
+    for (const collection of index) {
+      for (const itemId of collection.itemIds) {
+        if (!ownedItemCollections.has(itemId)) {
+          ownedItemCollections.set(itemId, collection.title)
+        }
+      }
+    }
+
+    ownedLargestItems.value = Array.from(ownedItemCollections.entries())
+      .map(([itemId, collectionTitle]) => ({
+        id: itemId,
+        title: sizes[itemId]?.n || itemId,
+        bytes: sizes[itemId]?.b ?? 0,
+        collectionTitle,
+      }))
+      .filter((item) => item.bytes > 0)
+      .sort((a, b) => b.bytes - a.bytes)
+      .slice(0, 5)
+      .map((item) => ({
+        id: item.id,
+        title: item.title,
+        size: FileFormatter.formatSteamSize(item.bytes),
+        collectionTitle: item.collectionTitle,
+      }))
+  } catch (error) {
+    console.error('Failed to load overview:', error)
+  } finally {
+    overviewLoaded.value = true
+  }
+}
+
+const refreshUserData = async () => {
+  const steamId = await resolveSteamId()
+  await Promise.all([loadCacheStats(steamId), loadOverview(steamId)])
+}
+
+const loadInitialSyncState = async () => {
+  try {
+    const state = (await browser.runtime.sendMessage({
+      type: 'GET_SYNC_STATE',
+    })) as BackgroundSyncState | undefined
+    if (state) {
+      applySyncState(state)
+      return
+    }
+  } catch {
+    // Fallback to direct storage read if background worker is waking up
+  }
+
+  const storedState = await StorageManager.getSyncState()
+  applySyncState(storedState as BackgroundSyncState | undefined)
+}
+
 const onUnitToggle = async () => {
   try {
-    await browser.storage.local.set({ useGB: useGB.value })
-    showMessage(`${t('msg_unit_changed')} ${useGB.value ? 'GB' : 'MB'}`, 'success')
+    await StorageManager.set('useGB', useGB.value)
+    const unitLabel = useGB.value ? 'GB' : 'MB'
+    showMessage(
+      `${getMessage('msg_unit_changed', undefined, 'Unit changed to')} ${unitLabel}`,
+      'success'
+    )
   } catch (error) {
     console.error('Error saving unit setting:', error)
-    showMessage(t('msg_error_saving'), 'error')
+    showMessage(getMessage('msg_error_saving', undefined, 'Error saving settings'), 'error')
+  }
+}
+
+const onHideCollectedToggle = async (enabled: boolean) => {
+  const previous = hideCollectedInSearch.value
+  hideCollectedInSearch.value = enabled
+  try {
+    await StorageManager.setHideCollectedInSearch(enabled)
+  } catch (error) {
+    hideCollectedInSearch.value = previous
+    console.error('Error saving hide-collected setting:', error)
+    showMessage(getMessage('msg_error_saving', undefined, 'Error saving settings'), 'error')
+  }
+}
+
+const onSizePositionChange = async (position: SizeBadgePosition) => {
+  const previous = sizeBadgePosition.value
+  sizeBadgePosition.value = position
+  try {
+    await StorageManager.setSizeBadgePosition(position)
+  } catch (error) {
+    sizeBadgePosition.value = previous
+    console.error('Error saving size badge position setting:', error)
+    showMessage(getMessage('msg_error_saving', undefined, 'Error saving settings'), 'error')
   }
 }
 
 const clearLikedAddons = async () => {
   isClearing.value = true
   try {
-    if (!currentSteamId.value) {
-      showMessage(t('msg_not_logged_in'), 'error')
+    const steamId = await resolveSteamId()
+    if (!steamId) {
+      showMessage(getMessage('msg_not_logged_in', undefined, 'Not logged into Steam.'), 'error')
       return
     }
-    const allStorage = await browser.storage.local.get(null)
-    const prefix = `likedItems_${currentSteamId.value}_`
-    const likedKeys = Object.keys(allStorage).filter(key => key.startsWith(prefix))
-    
-    for (const key of likedKeys) {
-      await browser.storage.local.remove(key)
+
+    const prefix = `likedItems_${steamId}_`
+    const likedKeys = await StorageManager.getAllLikedItems()
+    const userLikedKeys = likedKeys.filter((key) => key.startsWith(prefix))
+
+    for (const key of userLikedKeys) {
+      await StorageManager.remove(key as `likedItems_${string}`)
     }
-    
-    showMessage(t('msg_liked_cleared'), 'success')
+
+    showMessage(
+      getMessage('msg_liked_cleared', undefined, 'Liked addons cleared for current user!'),
+      'success'
+    )
   } catch (error) {
     console.error('Error clearing liked addons:', error)
-    showMessage(t('msg_error_clearing'), 'error')
+    showMessage(getMessage('msg_error_clearing', undefined, 'Error clearing addons'), 'error')
   } finally {
     isClearing.value = false
   }
 }
 
-const syncCollections = async () => {
+const STEAM_ORIGIN_PERMISSIONS = {
+  origins: ['https://steamcommunity.com/*', 'https://api.steampowered.com/*'],
+}
+
+const formatSyncError = (error?: string): string => {
+  if (error === 'NOT_LOGGED_IN') {
+    return getMessage('msg_not_logged_in', undefined, 'Not logged into Steam.')
+  }
+  return error || getMessage('msg_sync_failed', undefined, 'Failed to fetch collections')
+}
+
+const triggerSync = async () => {
+  try {
+    if (browser.permissions?.request) {
+      // Call permissions.request() before any await so Firefox preserves the user-input handler gesture.
+      const granted = await browser.permissions.request(STEAM_ORIGIN_PERMISSIONS)
+      if (!granted) {
+        showMessage(
+          getMessage(
+            'msg_permissions_denied',
+            undefined,
+            'Steam site permissions are required to sync collections.'
+          ),
+          'error'
+        )
+        return
+      }
+    }
+  } catch (error) {
+    console.error('Error requesting Steam permissions:', error)
+    const errorMessage = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
+    showMessage(
+      errorMessage ||
+        getMessage(
+          'msg_permissions_denied',
+          undefined,
+          'Steam site permissions are required to sync collections.'
+        ),
+      'error'
+    )
+    return
+  }
+
   isSyncing.value = true
+  syncPhase.value = ''
   syncProgress.value = 0
   syncCurrent.value = 0
   syncTotal.value = 0
-  showMessage(t('msg_fetching_list'), 'info')
-  
+  showMessage(getMessage('msg_fetching_list', undefined, 'Fetching collections list...'), 'info')
+
   try {
-    const user = await CollectionService.getCurrentUser()
-    if (!user) {
-      showMessage(t('msg_not_logged_in'), 'error')
-      isSyncing.value = false
-      return
-    }
-    currentSteamId.value = user.steamId
+    const response = (await browser.runtime.sendMessage({
+      type: 'SYNC_COLLECTIONS',
+    })) as SyncResponse | undefined
 
-    const collections = await CollectionService.getCollections()
-    syncTotal.value = collections.length
-    
-    if (collections.length === 0) {
-      showMessage(t('msg_no_collections'), 'info')
+    if (response?.steamId) {
+      currentSteamId.value = response.steamId
+    }
+
+    if (response && response.ok === false) {
       isSyncing.value = false
+      showMessage(formatSyncError(response.error), 'error')
       return
     }
 
-    const cacheKey = `scsv_collection_cache_${user.steamId}`
-    const storage = await browser.storage.local.get(cacheKey)
-    const cache = (storage[cacheKey] || {}) as Record<string, any[]>
+    if (response?.ok && response.totalCollections === 0) {
+      isSyncing.value = false
+      showMessage(
+        getMessage('msg_no_collections', undefined, 'No collections found to sync.'),
+        'info'
+      )
+      return
+    }
 
-    for (const collection of collections) {
-      syncCurrent.value++
-      syncProgress.value = Math.round((syncCurrent.value / syncTotal.value) * 100)
-      
-      try {
-        if (collection.children && Array.isArray(collection.children)) {
-          collection.children.forEach(child => {
-            const itemId = child.publishedfileid
-            if (!itemId) return
-            
-            if (!cache[itemId]) cache[itemId] = []
-            
-            const stringIndex = cache[itemId].findIndex(c => typeof c === 'string' && c === collection.title)
-            if (stringIndex !== -1) {
-              cache[itemId].splice(stringIndex, 1)
-            }
-            
-            const exists = cache[itemId].some(c => typeof c !== 'string' && c.id === collection.publishedfileid)
-            if (!exists) {
-              cache[itemId].push({ id: collection.publishedfileid, title: collection.title })
-            }
-          })
-        }
-      } catch (err) {
-        console.error(`Error syncing collection ${collection.title}:`, err)
+    await refreshUserData()
+    isSyncing.value = false
+    showMessage(getMessage('msg_sync_complete', undefined, 'Sync complete!'), 'success')
+  } catch (error) {
+    console.error('Error delegating collection sync:', error)
+    isSyncing.value = false
+    showMessage(getMessage('msg_sync_failed', undefined, 'Failed to fetch collections'), 'error')
+  }
+}
+
+const handleStorageChange = (
+  changes: Record<string, browser.Storage.StorageChange>,
+  areaName: string
+) => {
+  if (areaName !== 'local') return
+
+  if (changes[STORAGE_KEYS.HIDE_COLLECTED_IN_SEARCH]) {
+    const nextValue = changes[STORAGE_KEYS.HIDE_COLLECTED_IN_SEARCH].newValue
+    hideCollectedInSearch.value = typeof nextValue === 'boolean' ? nextValue : false
+  }
+
+  if (changes[STORAGE_KEYS.SIZE_BADGE_POSITION]) {
+    const nextValue = changes[STORAGE_KEYS.SIZE_BADGE_POSITION].newValue
+    sizeBadgePosition.value =
+      nextValue === 'left' || nextValue === 'inside' ? nextValue : 'left'
+  }
+
+  if (changes.scsv_sync_state) {
+    const prevState = changes.scsv_sync_state.oldValue as BackgroundSyncState | undefined
+    const nextState = changes.scsv_sync_state.newValue as BackgroundSyncState | undefined
+    applySyncState(nextState)
+
+    if (prevState?.status === 'syncing' && nextState) {
+      if (nextState.status === 'completed' || nextState.status === 'done') {
+        void refreshUserData()
+        showMessage(getMessage('msg_sync_complete', undefined, 'Sync complete!'), 'success')
+      } else if (nextState.status === 'error') {
+        showMessage(formatSyncError(nextState.error), 'error')
       }
     }
-    
-    const cacheKeyToSave = `scsv_collection_cache_${currentSteamId.value}`
-    await browser.storage.local.set({ [cacheKeyToSave]: cache })
-    await loadCacheStats()
-    
-    showMessage(t('msg_sync_complete'), 'success')
-  } catch (error) {
-    console.error('Error syncing collections:', error)
-    showMessage(t('msg_sync_failed'), 'error')
-  } finally {
-    isSyncing.value = false
+  }
+
+  const hasDataChange = Object.keys(changes).some(
+    (key) =>
+      key === StorageManager.SIZE_CACHE_KEY ||
+      key === 'scsv_last_collection' ||
+      key.startsWith('scsv_collections_cache_') ||
+      key.startsWith('scsv_collection_cache_')
+  )
+  if (hasDataChange) {
+    void refreshUserData()
   }
 }
 
 onMounted(() => {
-  loadSettings()
-  loadCacheStats()
+  browser.storage.onChanged.addListener(handleStorageChange)
+  void loadSettings()
+  void loadInitialSyncState()
+  void refreshUserData()
+})
+
+onUnmounted(() => {
+  browser.storage.onChanged.removeListener(handleStorageChange)
+  if (statusTimer) {
+    clearTimeout(statusTimer)
+    statusTimer = null
+  }
 })
 </script>
 
@@ -315,6 +586,7 @@ onMounted(() => {
 .popup-container {
   min-height: 240px;
   max-height: 600px;
+  overflow-y: auto;
 }
 
 .toggle-background {
