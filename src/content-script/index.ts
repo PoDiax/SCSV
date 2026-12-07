@@ -1,21 +1,48 @@
 import './styles.css'
-// @ts-ignore: unused
-import browser from 'webextension-polyfill' 
+import { MyWorkshopAnalyzer } from './MyWorkshopAnalyzer'
 import { SteamCollectionAnalyzer } from './SteamCollectionAnalyzer'
-import { SteamItemManager } from './SteamItemManager'
+import { initSteamItemManager } from './SteamItemManager'
+import { initWorkshopHighlighter } from './WorkshopHighlighter'
 
-const analyzer = new SteamCollectionAnalyzer()
-const itemManager = new SteamItemManager()
+function initContentScript(): void {
+  const { pathname, search } = window.location
 
-// Initialize when DOM is ready
+  if (pathname.includes('/filedetails') && new URLSearchParams(search).has('id')) {
+    const collectionAnalyzer = new SteamCollectionAnalyzer()
+    void collectionAnalyzer.init().catch(err => {
+      console.error('SteamCollectionAnalyzer init error:', err)
+    })
+
+    if (document.getElementById('AddToCollectionBtn')) {
+      void initSteamItemManager().catch(err => {
+        console.error('SteamItemManager init error:', err)
+      })
+    }
+  }
+
+  if (pathname.includes('/myworkshopfiles')) {
+    const myWorkshopAnalyzer = new MyWorkshopAnalyzer()
+    void myWorkshopAnalyzer.init().catch(err => {
+      console.error('MyWorkshopAnalyzer init error:', err)
+    })
+  }
+
+  const isHighlighterPage =
+    pathname.includes('/workshop/browse') ||
+    /\/app\/\d+\/workshop/.test(pathname) ||
+    pathname.includes('/myworkshopfiles')
+
+  if (isHighlighterPage) {
+    void initWorkshopHighlighter().catch(err => {
+      console.error('WorkshopHighlighter init error:', err)
+    })
+  }
+}
+
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => {
-    void analyzer.init().catch(console.error)
-    void itemManager.init().catch(console.error)
-  })
+  document.addEventListener('DOMContentLoaded', initContentScript)
 } else {
-  void analyzer.init().catch(console.error)
-  void itemManager.init().catch(console.error)
+  initContentScript()
 }
 
 window.onerror = (
