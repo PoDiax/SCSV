@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2025 PoDiax
+Copyright (c) 2025 PoDiax (https://github.com/PoDiax)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,21 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Assets & Branding Exception
+
+Copyright (c) PoDiax (https://github.com/PoDiax) — All Rights Reserved
+
+The MIT License above applies solely to the source code of this project.
+Logos, icons, and visual assets — including SCSV.png, icon.png, icon_16.png,
+icon_48.png, and all files under screenshots/ — are All Rights Reserved and are
+NOT public domain or covered by the MIT License.
+
+Forks, clones, and derivative or redistributed extensions must:
+1. Replace the project's logos, icons, and promotional screenshots with their
+   own distinct visual assets, unless granted explicit written permission by
+   PoDiax.
+2. Credit and mention PoDiax (https://github.com/PoDiax/SCSV) as the original
+   author and project.

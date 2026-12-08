@@ -85,4 +85,4 @@ Pull requests are welcome. If you run into a bug or have a suggestion, please [o
 
 ## License
 
-Licensed under the MIT License. See [LICENSE](https://github.com/PoDiax/SCSV/blob/main/LICENSE) for details.
+Source code is licensed under the [MIT License](https://github.com/PoDiax/SCSV/blob/main/LICENSE). Logos, icons, and screenshots are **All Rights Reserved** — see the **Assets & Branding Exception** in [LICENSE](https://github.com/PoDiax/SCSV/blob/main/LICENSE) for fork and redistribution requirements.
