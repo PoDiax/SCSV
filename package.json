@@ -4,6 +4,7 @@
   "description": "Vue.js + TypeScript browser extension to view Steam workshop collection sizes with just a click of a button",
   "type": "module",
   "private": true,
+  "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "concurrently \"npm run dev:chrome\" \"npm run dev:firefox\"",
     "dev:chrome": "cross-env NODE_ENV=development vite -c vite.chrome.config.ts",
