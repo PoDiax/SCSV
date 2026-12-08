@@ -1,13 +1,50 @@
-Privacy Policy
+Privacy Policy for Steam Collection Size Viewer (SCSV)
+Version: 1.3.0
+Effective Date: December 8, 2026
 
-PoDiax, the creator of Steam Collection Size Viewer (SCSV), want to assure you that your privacy is my top priority.
+PoDiax ("the developer") built Steam Collection Size Viewer (SCSV) as an open-source browser extension for viewing Steam Workshop item and collection file sizes and managing your own Steam Workshop collections. Your privacy is a core priority: SCSV operates entirely locally in your browser and communicates only with official Steam endpoints.
 
-1. Information Collection and Use
+1. Zero-Tracking & Data Collection Disclosure
+- No Personal Data Collected: The developer does not collect, receive, store, or have access to any personal data, browsing history, Steam credentials, or usage data.
+- No Analytics or Telemetry: SCSV contains no analytics, crash reporting, tracking pixels, or telemetry SDKs.
+- No Advertising: SCSV does not display ads or share data with advertisers.
+- No Third-Party Servers: SCSV does not operate any backend or third-party servers.
+- No Selling or Transferring of Data: Because no user data is collected by the developer, no user data is ever sold, rented, or transferred to third parties.
 
-SCSV does not collect any user data or any information related to it. 
+2. Google Chrome Web Store Limited Use Disclosure
+In compliance with the Google Chrome Web Store User Data Policy (including the Limited Use requirements), SCSV's access to and use of data from Steam pages and APIs is strictly limited to providing and improving the user-facing features of the extension (calculating Workshop item/collection sizes and performing user-initiated or user-configured collection management). Data is never used for advertising, profiling, or transfer to third parties.
 
-Your experience with the extension is solely focused on providing a seamless and efficient way to view collection sizes on the Steam Workshop.
+3. Permissions and Why They Are Used
+SCSV requests only the permissions required for its features:
+- storage: Stores extension preferences and local performance caches in browser.storage.local (detailed in Section 4).
+- alarms: Schedules periodic background collection-index synchronization in the background service worker.
+- activeTab (Firefox): Allows the extension popup and scripts to interact with the currently active Steam Workshop tab when invoked by the user.
+- host_permissions (https://steamcommunity.com/* and https://api.steampowered.com/*):
+  * https://api.steampowered.com/* is used to fetch public Workshop file details (such as file sizes and item titles) and collection details.
+  * https://steamcommunity.com/* is used to inject Workshop UI enhancements on Steam Workshop pages and, when you are signed into Steam, to perform user-initiated or user-configured collection sync, add/remove item, and like ("vote up") actions.
 
-Contact Us
+4. Local Storage (browser.storage.local)
+All data saved by SCSV stays on your device in browser.storage.local and is never transmitted to the developer:
+- Item Size Cache: Cached Workshop item file sizes and titles (with up to 20,000 entries and a 90-day TTL) and cached collection size calculations (48-hour TTL) to reduce redundant API requests.
+- Collection Index & Memberships (Steam ID-scoped): Cached lists of your Steam Workshop collections and their item memberships, scoped by your Steam ID so multiple accounts remain separated locally.
+- Liked Item IDs (Steam ID- and collection-scoped): Tracks which items in a collection have already been liked via SCSV's "Like All" feature to avoid duplicate requests.
+- User Settings & UI State: Your extension preferences (such as auto-calculate, hide collected items in search, animation delays, size badge position, per-collection sort direction, last selected collection, and sync progress state).
 
-If you have any questions or suggestions about my Privacy Policy, do not hesitate to contact me.                   
+How to Clear Local Data:
+You can clear SCSV's stored data at any time by:
+- Using the cache/data reset options in the extension's popup interface,
+- Clearing extension storage / site data in your browser's extension settings, or
+- Uninstalling the extension, which removes its browser.storage.local data.
+
+5. External Network Requests
+SCSV makes network requests exclusively to official Valve / Steam domains:
+- https://api.steampowered.com/: Publicly accessible Steam Web API endpoints (GetCollectionDetails and GetPublishedFileDetails) are queried to retrieve Workshop collection structures, item titles, and file sizes.
+- https://steamcommunity.com/: Requests to Steam Community endpoints (such as checking the active Steam session, fetching your collections, adding/removing items in collections, and liking items) include your browser's existing Steam session cookies (credentials: "include") only to carry out user-initiated or user-configured collection sync, add/remove, and like actions directly with Steam. SCSV never reads, extracts, or transmits your Steam password or cookies to any other destination.
+
+6. Changes to This Policy
+If SCSV's data practices or permissions change in a future release, this Privacy Policy will be updated alongside the extension release with a new effective date.
+
+7. Contact & Source Code
+If you have any questions, concerns, or requests regarding this Privacy Policy, you can contact the developer or inspect the full source code via the official repository:
+- Developer: PoDiax
+- Repository: https://github.com/PoDiax/SCSV
