@@ -2,8 +2,8 @@
 
 [![Version](https://img.shields.io/badge/version-v1.3.0-blue.svg)](https://github.com/PoDiax/SCSV/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/PoDiax/SCSV/blob/main/LICENSE)
-[![CI](https://img.shields.io/github/actions/workflow/status/PoDiax/SCSV/ci.yml?branch=main&label=CI)](https://github.com/PoDiax/SCSV/actions/workflows/ci.yml)
-[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/cdcfacnigofkflfapbbbpjjipgipnoma?label=Chrome%20Web%20Store&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/cdcfacnigofkflfapbbbpjjipgipnoma)
+[![CI](https://github.com/PoDiax/SCSV/actions/workflows/ci.yml/badge.svg)](https://github.com/PoDiax/SCSV/actions/workflows/ci.yml)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-v1.3.0-blue?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/cdcfacnigofkflfapbbbpjjipgipnoma)
 [![Firefox Add-ons](https://img.shields.io/amo/v/steam-collection-size-viewer?label=Firefox%20Add-ons&logo=firefox&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/steam-collection-size-viewer/)
 [![Languages](https://img.shields.io/badge/languages-29-brightgreen.svg)](#features-v130)
 
